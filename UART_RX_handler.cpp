@@ -1,14 +1,17 @@
-# Code to handle UART RX stream from an ISR on Windows 11 environment
+// Code to handle UART RX stream from an ISR on Windows 11 environment
 
 #include <iostream>
 #include <string>
 #include <atomic>
 #include <cstddef>
 #include <sstream>
+#include <UART_Rx.h>
+
+
 using namespace std;
 
 string id_pass="";
-
+extern volatile bool mutex_2=false;  // mutex for ISR and main thread
 template <typename T, std::size_t Capacity>
 class RingBuffer {
     static_assert(Capacity > 0, "Capacity must be non-zero");
@@ -92,41 +95,50 @@ private:
 // Buffer capacity must be a power of two — 64 bytes here.
 static RingBuffer<uint8_t, 64> uartRxBuffer;
 
-class UART_ISR :{
-      public:
-       string UARTRX_data=""
+class UART_ISR {
+      private:
+       string UARTRX_data="";
+       
 
 };
-class credentials :{
+class credentials { // class to get credentials from UART RX stream
       private: 
-         string ID="";
-         string PASS="";
+         string ID="";  // variable to store ID
+         string PASS=""; // variable to store password
         credentials(){
-           cout<<"Credentials called...."; 
+           
+            cout<<"Credentials called...."; 
+        
         }
-        str get_creds(){
-            #concat. string with 2 spaces
+        string get_creds(){ // function to get credentials from UART RX stream
+            //concat. string with 2 spaces
             string id_pass="";
-            char ch;
+            uint8_t ch;
             bool mutex_1=true;
            while(mutex_1 && !mutex_2){   // putting condition for mutexes - if ISR mutex is free allow to get string data 
              while (uartRxBuffer.pop(ch))
             {
                 id_pass.push_back(static_cast<char>(ch));
             }
-              stringstream ss(id_pass);
+            size_t pos = id_pass.find(' '); //find first space in the string  
+            ID = id_pass.substr(0, pos); //get substring from start to first space
+            PASS = id_pass.substr(pos + 1);//get substring from first space to end
         }
+    }
       public:
-        set_creds(string id,string pass){
-            ID=id;
-            PASS=pass;       
+        void set_creds(string id,string pass){ // function to set credentials from UART RX stream
+            
+            ID=id;// set ID
+            PASS=pass;// set password       
             
         }   
-};        
+};  
+
+
 void main()
 {
 
-
+    
 
 
 
