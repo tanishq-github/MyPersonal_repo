@@ -4,7 +4,10 @@
 #include <string>
 #include <atomic>
 #include <cstddef>
-string id_pass=""
+#include <sstream>
+using namespace std;
+
+string id_pass="";
 
 template <typename T, std::size_t Capacity>
 class RingBuffer {
@@ -103,10 +106,15 @@ class credentials :{
         }
         str get_creds(){
             #concat. string with 2 spaces
-            string temp="";
-            temp=(uartRxBuffer.m_tail)[0];
-            temp=(uartRxBuffer.m_tail)[1];
-            return id_pass; 
+            string id_pass="";
+            char ch;
+            bool mutex_1=true;
+           while(mutex_1 && !mutex_2){   // putting condition for mutexes - if ISR mutex is free allow to get string data 
+             while (uartRxBuffer.pop(ch))
+            {
+                id_pass.push_back(static_cast<char>(ch));
+            }
+              stringstream ss(id_pass);
         }
       public:
         set_creds(string id,string pass){
