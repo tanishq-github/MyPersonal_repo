@@ -1,0 +1,125 @@
+# Code to handle UART RX stream from an ISR on Windows 11 environment
+
+#include <iostream>
+#include <string>
+#include <atomic>
+#include <cstddef>
+string id_pass=""
+
+template <typename T, std::size_t Capacity>
+class RingBuffer {
+    static_assert(Capacity > 0, "Capacity must be non-zero");
+    static_assert((Capacity & (Capacity - 1)) == 0,
+                  "Capacity must be a power of two");
+ 
+public:
+    RingBuffer() : m_head(0), m_tail(0) {}
+ 
+    RingBuffer(const RingBuffer&) = delete;
+    RingBuffer& operator=(const RingBuffer&) = delete;
+ 
+    // Producer side (e.g. ISR). Never blocks.
+    // Returns false if full; caller decides how to handle the dropped
+    // item (e.g. bump an overrun counter).
+    bool push(const T& item) {
+        const std::size_t head = m_head.load(std::memory_order_relaxed);
+        const std::size_t nextHead = (head + 1) & kMask;
+ 
+        // Acquire: we're about to read a value the consumer last wrote
+        // (m_tail), so we need to see its latest update before deciding
+        // whether we're full.
+        if (nextHead == m_tail.load(std::memory_order_acquire)) {
+            return false; // full
+        }
+ 
+        m_buffer[head] = item;
+ 
+        // Release: publishes the write to m_buffer[head] before the
+        // consumer can observe the new head and read that slot.
+        m_head.store(nextHead, std::memory_order_release);
+        return true;
+    }
+ 
+    // Consumer side (e.g. RTOS task). Never blocks.
+    // Returns false if empty.
+    bool pop(T& out) {
+        const std::size_t tail = m_tail.load(std::memory_order_relaxed);
+ 
+        if (tail == m_head.load(std::memory_order_acquire)) {
+            return false; // empty
+        }
+ 
+        out = m_buffer[tail];
+ 
+        const std::size_t nextTail = (tail + 1) & kMask;
+        m_tail.store(nextTail, std::memory_order_release);
+        return true;
+    }
+ 
+    bool empty() const {
+        return m_head.load(std::memory_order_acquire) ==
+               m_tail.load(std::memory_order_acquire);
+    }
+ 
+    bool full() const {
+        const std::size_t head = m_head.load(std::memory_order_acquire);
+        const std::size_t nextHead = (head + 1) & kMask;
+        return nextHead == m_tail.load(std::memory_order_acquire);
+    }
+ 
+    std::size_t size() const {
+        const std::size_t head = m_head.load(std::memory_order_acquire);
+        const std::size_t tail = m_tail.load(std::memory_order_acquire);
+        // Relies on Capacity being a power of two: unsigned wraparound
+        // of (head - tail) is congruent mod 2^N, and masking with
+        // (Capacity - 1) reduces that to the correct mod-Capacity count.
+        return (head - tail) & kMask;
+    }
+ 
+    static constexpr std::size_t capacity() { return Capacity; }
+ 
+private:
+    static constexpr std::size_t kMask = Capacity - 1;
+ 
+    T m_buffer[Capacity];
+    std::atomic<std::size_t> m_head; // next write index, owned by producer
+    std::atomic<std::size_t> m_tail; // next read index, owned by consumer
+};
+
+// Buffer capacity must be a power of two — 64 bytes here.
+static RingBuffer<uint8_t, 64> uartRxBuffer;
+
+class UART_ISR :{
+      public:
+       string UARTRX_data=""
+
+};
+class credentials :{
+      private: 
+         string ID="";
+         string PASS="";
+        credentials(){
+           cout<<"Credentials called...."; 
+        }
+        str get_creds(){
+            #concat. string with 2 spaces
+            string temp="";
+            temp=(uartRxBuffer.m_tail)[0];
+            temp=(uartRxBuffer.m_tail)[1];
+            return id_pass; 
+        }
+      public:
+        set_creds(string id,string pass){
+            ID=id;
+            PASS=pass;       
+            
+        }   
+};        
+void main()
+{
+
+
+
+
+
+}
