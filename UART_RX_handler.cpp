@@ -94,11 +94,17 @@ private:
 
 // Buffer capacity must be a power of two — 64 bytes here.
 static RingBuffer<uint8_t, 64> uartRxBuffer;
-
-class UART_ISR {
+class ISR;
+class UART_ISR : public ISR {
       private:
        string UARTRX_data="";
-       
+       void set_uart_isr(){
+         uint8_t i=0;
+         while(tx_data[i] != '\0'){ // loop until null character is found  
+          uartRxBuffer.push(tx_data[i]); // push first character to buffer  
+          i++; // increment index
+        }  
+    }   
 
 };
 class credentials { // class to get credentials from UART RX stream
