@@ -5,13 +5,13 @@
 #include <atomic>
 #include <cstddef>
 #include <sstream>
-#include <UART_Rx.h>
+#include "UART_Rx.h"
 
 
 using namespace std;
 
 string id_pass="";
-extern volatile bool mutex_2=false;  // mutex for ISR and main thread
+volatile bool mutex_2=false;  // mutex for ISR and main thread
 template <typename T, std::size_t Capacity>
 class RingBuffer {
     static_assert(Capacity > 0, "Capacity must be non-zero");
@@ -81,6 +81,11 @@ public:
         // (Capacity - 1) reduces that to the correct mod-Capacity count.
         return (head - tail) & kMask;
     }
+
+    T operator[](std::size_t index) const {
+        const std::size_t tail = m_tail.load(std::memory_order_acquire);
+        return m_buffer[(tail + index) & kMask];
+    }
  
     static constexpr std::size_t capacity() { return Capacity; }
  
@@ -98,54 +103,88 @@ class ISR;
 class UART_ISR : public ISR {
       private:
        string UARTRX_data="";
-       void set_uart_isr(){
+       
+     public:  
+      UART_ISR(){
+           cout<<"UART ISR called....";
+     }
+     void set_uart_isr(){
          uint8_t i=0;
+          cout<<"UART ISR called....";
+          cout<<"Character received "<<tx_data<<endl;     
          while(tx_data[i] != '\0'){ // loop until null character is found  
-          uartRxBuffer.push(tx_data[i]); // push first character to buffer  
+          uartRxBuffer.push(tx_data[i]); // push first character to buffer
+          cout<<"Character received "<<static_cast<char>(tx_data[i])<<endl;  
           i++; // increment index
         }  
+       
     }   
 
 };
 class credentials { // class to get credentials from UART RX stream
-      private: 
+      
+    private: 
          string ID="";  // variable to store ID
          string PASS=""; // variable to store password
-        credentials(){
-           
-            cout<<"Credentials called...."; 
         
-        }
-        string get_creds(){ // function to get credentials from UART RX stream
+       void  set_creds(){ // function to get credentials from UART RX stream
             //concat. string with 2 spaces
             string id_pass="";
             uint8_t ch;
             bool mutex_1=true;
+           
            while(mutex_1 && !mutex_2){   // putting condition for mutexes - if ISR mutex is free allow to get string data 
              while (uartRxBuffer.pop(ch))
-            {
+            {   
+                cout<<"Character received "<<static_cast<char>(ch)<<endl;
                 id_pass.push_back(static_cast<char>(ch));
             }
             size_t pos = id_pass.find(' '); //find first space in the string  
+            cout<<"ID and Password received from UART RX stream: "<<id_pass<<endl;
             ID = id_pass.substr(0, pos); //get substring from start to first space
+            cout<<"ID: "<<ID<<endl;
             PASS = id_pass.substr(pos + 1);//get substring from first space to end
+            mutex_1=false; // set mutex to false to exit the loop
+
         }
     }
       public:
-        void set_creds(string id,string pass){ // function to set credentials from UART RX stream
-            
-            ID=id;// set ID
-            PASS=pass;// set password       
+      credentials(){
+           
+            cout<<"Credentials called...."; 
+        
+        }
+      void get_creds(){ // function to set credentials from UART RX stream
+            set_creds();
+                 
             
         }   
-};  
+        string get_id(){
+            return ID;
+        }
+        string get_pass(){
+            return PASS;
+            
+        }   
+    };  
 
 
-void main()
+
+int main()
 {
 
-    
-
-
-
+    ISR isr;
+    isr.UART_Tx(true);
+    UART_ISR uart_hndlr;
+    uart_hndlr.set_uart_isr();
+    credentials cred;
+    cred.get_creds();
+    string id;
+    id=cred.get_id();
+    string pass;
+    pass=cred.get_pass();
+    cout<<"ID: "<<id<<endl;
+    cout<<"Password";
+    cout<<"Password: "<<pass<<endl;
+  return 0;
 }
