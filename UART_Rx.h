@@ -11,7 +11,7 @@ class ISR{
         string tx_data="";
     public:
       ISR(){
-        cout<<"Transmitting data....";
+        cout<<"Transmitting data...."<<endl;
     }   
      void UART_Tx(bool state){ 
             this_thread::sleep_for(std::chrono::seconds(2));

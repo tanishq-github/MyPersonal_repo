@@ -108,13 +108,21 @@ class UART_ISR : public ISR {
       UART_ISR(){
            cout<<"UART ISR called....";
      }
-     void set_uart_isr(){
+     void set_uart_isr(ISR& isr) { // function to set UART ISR
+          isr.UART_Tx(true);
+          this_thread::sleep_for(std::chrono::seconds(2));
+          mutex_2 = true;
+          while(mutex_2){
+              UARTRX_data = "Tanishq p@ssword";
+              cout<<"STRING:"<<UARTRX_data<<endl;
+              mutex_2 = false;
+          }
          uint8_t i=0;
-          cout<<"UART ISR called....";
+          cout<<"set UART ISR called...."<<endl;
           cout<<"Character received "<<tx_data<<endl;     
-         while(tx_data[i] != '\0'){ // loop until null character is found  
-          uartRxBuffer.push(tx_data[i]); // push first character to buffer
-          cout<<"Character received "<<static_cast<char>(tx_data[i])<<endl;  
+         while(isr.tx_data[i] != '\0'){ // loop until null character is found  
+          uartRxBuffer.push(static_cast<char>(isr.tx_data[i])); // push first character to buffer
+          cout<<"Character received "<<static_cast<char>(isr.tx_data[i])<<endl;  
           i++; // increment index
         }  
        
@@ -142,7 +150,7 @@ class credentials { // class to get credentials from UART RX stream
             size_t pos = id_pass.find(' '); //find first space in the string  
             cout<<"ID and Password received from UART RX stream: "<<id_pass<<endl;
             ID = id_pass.substr(0, pos); //get substring from start to first space
-            cout<<"ID: "<<ID<<endl;
+            
             PASS = id_pass.substr(pos + 1);//get substring from first space to end
             mutex_1=false; // set mutex to false to exit the loop
 
@@ -176,7 +184,7 @@ int main()
     ISR isr;
     isr.UART_Tx(true);
     UART_ISR uart_hndlr;
-    uart_hndlr.set_uart_isr();
+    uart_hndlr.set_uart_isr(isr);
     credentials cred;
     cred.get_creds();
     string id;
@@ -184,7 +192,6 @@ int main()
     string pass;
     pass=cred.get_pass();
     cout<<"ID: "<<id<<endl;
-    cout<<"Password";
     cout<<"Password: "<<pass<<endl;
   return 0;
 }
