@@ -110,7 +110,7 @@ class UART_ISR : public ISR {
      }
      void set_uart_isr(ISR& isr) { // function to set UART ISR
           isr.UART_Tx(true);
-          this_thread::sleep_for(std::chrono::seconds(2));
+          
           mutex_2 = true;
           while(mutex_2){
               UARTRX_data = "Tanishq p@ssword";
@@ -127,6 +127,9 @@ class UART_ISR : public ISR {
         }  
        
     }   
+    ~UART_ISR(){
+        cout<<"UART ISR destroyed....";
+    }
 
 };
 class credentials { // class to get credentials from UART RX stream
@@ -173,7 +176,10 @@ class credentials { // class to get credentials from UART RX stream
         string get_pass(){
             return PASS;
             
-        }   
+        }  
+        ~credentials(){
+            cout<<"Credentials destroyed...."; 
+        } 
     };  
 
 
@@ -181,6 +187,7 @@ class credentials { // class to get credentials from UART RX stream
 int main()
 {
 
+   while (1){ 
     ISR isr;
     isr.UART_Tx(true);
     UART_ISR uart_hndlr;
@@ -193,5 +200,6 @@ int main()
     pass=cred.get_pass();
     cout<<"ID: "<<id<<endl;
     cout<<"Password: "<<pass<<endl;
-  return 0;
+   }
+    return 0;
 }

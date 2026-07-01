@@ -22,5 +22,8 @@ class ISR{
                 mutex_2 = false;
             }      
         }
+        ~ISR(){
+            cout<<"ISR destroyed....";
+        }
         friend class UART_ISR;
 };
