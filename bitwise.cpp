@@ -21,12 +21,15 @@ class ctrl_reg {
             uint8_t clkdiv;
             
         } reg;
+        public:
+        void set_pssr(uint8_t field, uint8_t bit) {
+                   }
 };
 
 int main() {
     ctrl_reg pssr;
-    pssr.reg.intr1 = 0x1; // Set intr1 bit
-    // Example usage of the ctrl_reg class would go here
+    pssr.set_pssr(0,1); // Example of setting a bit in the register
+        // Example usage of the ctrl_reg class would go here
     // For instance, setting and clearing bits, reading status, etc.
 
     return 0;
